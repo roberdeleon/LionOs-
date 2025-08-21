@@ -1,0 +1,88 @@
+Instalar herramientas
+
+sudo apt update
+sudo apt install debootstrap squashfs-tools genisoimage isolinux syslinux-utils
+
+
+Crear sistema base
+
+sudo debootstrap --arch=amd64 focal ./lionos-root http://archive.ubuntu.com/ubuntu/
+
+
+Entrar al entorno
+
+sudo chroot lionos-root /bin/bash
+
+
+Personalizar dentro del entorno
+
+apt update
+apt install linux-image-amd64 systemd-sysv sudo nano vim net-tools
+apt install xfce4 lightdm
+apt install firefox vlc gimp libreoffice
+echo "Welcome to LionOS" > /etc/issue
+nano /etc/os-release   # Cambiar NAME="LionOS"
+
+
+Agregar script de bienvenida
+
+nano /etc/profile.d/lionos.sh
+
+
+Contenido:
+
+echo "🦁 Bienvenido a LionOS - Seguridad y Velocidad"
+
+
+Agregar wallpaper
+
+cp /root/lion-wallpaper.png /usr/share/backgrounds/lionos.png
+
+
+Salir del entorno
+
+exit
+
+
+Empaquetar sistema
+
+sudo mksquashfs lionos-root filesystem.squashfs -e boot
+
+
+Preparar carpeta ISO
+
+mkdir -p iso/casper
+mkdir -p iso/isolinux
+cp lionos-root/boot/vmlinuz* iso/casper/vmlinuz
+cp lionos-root/boot/initrd.img* iso/casper/initrd
+cp filesystem.squashfs iso/casper/
+
+
+Crear archivo de arranque
+
+nano iso/isolinux/isolinux.cfg
+
+
+Contenido:
+
+UI menu.c32
+PROMPT 0
+MENU TITLE LionOS Boot Menu
+
+LABEL live
+  MENU LABEL ^Iniciar LionOS
+  KERNEL /casper/vmlinuz
+  APPEND initrd=/casper/initrd boot=casper quiet splash
+
+
+Generar ISO final
+
+genisoimage -r -V "LionOS" -cache-inodes -J -l \
+-b isolinux/isolinux.bin -c isolinux/boot.cat \
+-no-emul-boot -boot-load-size 4 -boot-info-table \
+-o LionOS.iso iso
+
+
+Probar en máquina virtual
+
+qemu-system-x86_64 -cdrom LionOS.iso -m 2048
